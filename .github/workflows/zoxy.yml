@@ -1,0 +1,27 @@
+name: Build ZOXY
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - name: Rebrand
+        run: |
+          find . -maxdepth 3 \( -name "build.gradle" -o -name "build.gradle.kts" \) -print0 | xargs -0 -I{} sed -i 's/applicationId *= *"com\.zalithlauncher[^"]*"/applicationId = "com.zoxy.launcher"/g' {} 2>/dev/null || true
+          find app/src/main/res -name "strings.xml" -print0 | xargs -0 -I{} sed -i 's|<string name="app_name">[^<]*</string>|<string name="app_name">ZOXY Launcher</string>|g' {} 2>/dev/null || true
+      - run: chmod +x ./gradlew
+      - run: ./gradlew assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZOXY-APK
+          path: app/build/outputs/apk/debug/*.apk
